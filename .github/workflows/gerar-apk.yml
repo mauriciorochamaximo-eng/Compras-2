@@ -1,0 +1,50 @@
+name: Gerar APK do Sou Rico Compras
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar arquivos
+        uses: actions/checkout@v4
+
+      - name: Descompactar aplicativo
+        run: |
+          mkdir -p projeto
+          unzip -q SOU_RICO_COMPRAS.zip -d projeto
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Preparar Android
+        uses: android-actions/setup-android@v4
+
+      - name: Instalar SDK
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Compilar APK
+        run: gradle --no-daemon --project-dir projeto :app:assembleDebug
+
+      - name: Renomear APK
+        run: cp projeto/app/build/outputs/apk/debug/app-debug.apk SouRico-Compras.apk
+
+      - name: Disponibilizar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SouRico-Compras-APK
+          path: SouRico-Compras.apk
+          if-no-files-found: error
